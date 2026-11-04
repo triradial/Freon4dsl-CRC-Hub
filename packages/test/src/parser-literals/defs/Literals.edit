@@ -14,6 +14,8 @@ Literals ${name}
     ids ${ids separator[,]}
     items ${items vertical terminator[;]}
     chosen ${chosen}
+    count ${count}
+    counts ${counts separator[,]}
 ]}
 
 Item {[

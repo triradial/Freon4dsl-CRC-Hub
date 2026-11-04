@@ -22,7 +22,7 @@ describe("Reading back what the writer wrote", () => {
     }
 
     function literals(values: Partial<Literals>): Literals {
-        return Literals.create({ name: "lit", flag: false, other: false, flags: [], text: "", texts: [], ids: [], ...values });
+        return Literals.create({ name: "lit", flag: false, other: false, flags: [], text: "", texts: [], ids: [], count: 0, counts: [], ...values });
     }
 
     // Names a designer may type: other scripts, accents, a backtick, a backslash, dots, spaces at the ends, a newline.
@@ -81,6 +81,19 @@ describe("Reading back what the writer wrote", () => {
         const { text } = roundTrip(literals({ name: "Visit 1", ids: ["A", "B"] }));
         expect(text).toContain("Literals `Visit 1`");
         expect(text).toMatch(/ids\s+`A`,\s*`B`/);
+    });
+
+    test("negative numbers, and lists holding them, are read back unchanged", () => {
+        const { text, back } = roundTrip(literals({ count: -28, counts: [-1, 0, 7, -365] }));
+        expect(text).toContain("count -28");
+        expect(back.count).toBe(-28);
+        expect(Array.from(back.counts)).toEqual([-1, 0, 7, -365]);
+    });
+
+    test("a minus sign separated from its digits is read as part of the number", () => {
+        const { text } = roundTrip(literals({ count: -28 }));
+        const back = reader.readFromString(text.replace("count -28", "count - 28"), "Literals", new LiteralsModel()) as Literals;
+        expect(back.count).toBe(-28);
     });
 
     test("strings without special characters are unchanged by escaping", () => {
