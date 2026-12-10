@@ -20,12 +20,13 @@ export class FreNodeReference<T extends FreNamedNode> extends MobxModelElementIm
 
     public static createFromLionWeb<T extends FreNamedNode>(resolveInfo: string, referredId: string, typeName: string): FreNodeReference<T> {
         const result = new FreNodeReference(null, typeName)
+        // Set the name first: setting a name clears the target id.
+        result.name = resolveInfo
         result.lionWeb = {
             reference: referredId,
             resolveInfo: resolveInfo
         }
         // console.log(`REFERENCE READ set to [${result.lionWeb.resolveInfo}, ${result.lionWeb.reference}]`)
-        result.name = resolveInfo
         result.typeName = typeName
         return result
     }
@@ -50,8 +51,18 @@ export class FreNodeReference<T extends FreNamedNode> extends MobxModelElementIm
         return result
     }
 
+    /**
+     * A copy refers to the same node as this reference: it keeps the target id, so a node elsewhere
+     * with the same name cannot take its place. When the target is no longer in the model, the copy
+     * is looked up by its name, as this reference is.
+     */
     public copy<T extends FreNamedNode>(): FreNodeReference<T> {
-        return FreNodeReference.create<T>(this._FRE_pathname, this.typeName)
+        const result = FreNodeReference.create<T>(this._FRE_pathname, this.typeName)
+        const targetId = this._FRE_referred?.freId() ?? this.lionWeb?.reference
+        if (notNullOrUndefined(targetId) && targetId.length > 0) {
+            result.lionWeb = { reference: targetId, resolveInfo: this.name ?? null }
+        }
+        return result
     }
 
     private _FRE_pathname: string[] = []
@@ -81,9 +92,12 @@ export class FreNodeReference<T extends FreNamedNode> extends MobxModelElementIm
         })
     }
 
+    // Setting a name or pathname points the reference at whatever that name finds, so the
+    // target id it may have been loaded or copied with no longer applies.
     set name(value: string) {
         this._FRE_pathname = [value]
         this._FRE_referred = null
+        this.lionWeb = null
     }
 
     get name(): string {
@@ -93,6 +107,7 @@ export class FreNodeReference<T extends FreNamedNode> extends MobxModelElementIm
     set pathname(value: string[]) {
         this._FRE_pathname = value
         this._FRE_referred = null
+        this.lionWeb = null
     }
 
     get pathname(): string[] {
